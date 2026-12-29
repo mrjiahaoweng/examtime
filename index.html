@@ -147,7 +147,7 @@
     button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
     button.danger { background: var(--red); color: #fff; border-color: var(--red); }
 
-    /* 三欄式對稱版面：左欄稍微加寬至 370px，讓大時鐘與考科時程更舒展 */
+    /* 三欄式對稱版面 */
     main {
       flex: 1;
       width: 100%;
@@ -246,17 +246,9 @@
       transition: transform 0.15s, border-color 0.15s, background 0.15s;
     }
 
-    .schedule-item.exam {
-      border-left-color: var(--accent);
-    }
-
-    .schedule-item.break {
-      border-left-color: var(--orange);
-    }
-
-    .schedule-item.past {
-      opacity: 0.42;
-    }
+    .schedule-item.exam { border-left-color: var(--accent); }
+    .schedule-item.break { border-left-color: var(--orange); }
+    .schedule-item.past { opacity: 0.42; }
 
     .schedule-item.active {
       background: var(--accent-soft);
@@ -322,12 +314,12 @@
 
     .note-area:focus { border-color: var(--accent); }
 
-    /* 中間主看板 */
+    /* 中間主看板：視覺層次 科目最大 -> 考試時間第二大 -> 倒數維持原大小 */
     .board {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 20px;
-      padding: 24px 28px;
+      padding: 28px 32px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -344,7 +336,7 @@
     .status-pill {
       font-size: 1.25rem;
       font-weight: 700;
-      padding: 8px 26px;
+      padding: 8px 28px;
       border-radius: 999px;
       background: var(--surface-2);
       color: var(--accent);
@@ -354,32 +346,98 @@
     .status-pill.warn { background: rgba(245, 158, 11, 0.25); color: var(--orange); }
     .status-pill.urgent { background: rgba(239, 68, 68, 0.25); color: var(--red); }
 
+    .board-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      margin: auto 0;
+      width: 100%;
+    }
+
+    /* 1. 科目名稱（最大） */
     .exam-title {
-      font-size: clamp(2.2rem, 4vw, 4.2rem);
-      font-weight: 800;
-      margin-top: 10px;
-      line-height: 1.15;
+      font-size: clamp(3.2rem, 6.2vw, 6.5rem);
+      font-weight: 900;
+      line-height: 1.1;
+      letter-spacing: 0.02em;
+      color: var(--text);
     }
 
+    /* 2. 考試時間（第二大） */
     .exam-range {
-      font-size: clamp(1.8rem, 3vw, 2.9rem);
-      font-weight: 800;
+      font-size: clamp(2.4rem, 4.4vw, 4.2rem);
+      font-weight: 900;
       color: var(--accent);
-      margin-top: 12px;
       font-variant-numeric: tabular-nums;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.04em;
+      line-height: 1.1;
     }
 
-    .countdown-wrap { margin: 22px 0; }
-    .countdown-label { font-size: 1.25rem; color: var(--text-muted); margin-bottom: 8px; }
+    /* 3. 純淨質感版倒數時間區塊（無進度條） */
+    .countdown-wrap {
+      margin-top: 14px;
+      padding: 24px 44px 28px;
+      background: linear-gradient(155deg, rgba(51, 65, 85, 0.55) 0%, rgba(15, 23, 42, 0.9) 100%);
+      border: 2px solid var(--border);
+      border-radius: 26px;
+      min-width: min(100%, 460px);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+      transition: border-color 0.3s, box-shadow 0.3s, background 0.3s;
+    }
+
+    body.light .countdown-wrap {
+      background: linear-gradient(155deg, #ffffff 0%, #f1f5f9 100%);
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    .countdown-wrap.exam {
+      border-color: rgba(34, 197, 94, 0.5);
+      box-shadow: 0 14px 34px rgba(34, 197, 94, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
+    .countdown-wrap.warn {
+      border-color: rgba(245, 158, 11, 0.75);
+      box-shadow: 0 14px 34px rgba(245, 158, 11, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
+    .countdown-wrap.urgent {
+      border-color: var(--red);
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.22), 0 14px 38px rgba(239, 68, 68, 0.32);
+      animation: urgentPulse 1.4s ease-in-out infinite;
+    }
+
+    @keyframes urgentPulse {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.18), 0 14px 34px rgba(239, 68, 68, 0.25); }
+      50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.35), 0 14px 42px rgba(239, 68, 68, 0.45); }
+    }
+
+    .countdown-label {
+      display: inline-block;
+      font-size: 1.05rem;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin-bottom: 12px;
+      padding: 5px 18px;
+      background: rgba(148, 163, 184, 0.12);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 999px;
+      letter-spacing: 0.1em;
+    }
 
     .countdown {
       font-size: clamp(4.5rem, 10vw, 9.5rem);
       font-weight: 900;
       line-height: 1;
       font-variant-numeric: tabular-nums;
-      letter-spacing: 0.02em;
+      letter-spacing: 0.04em;
       color: var(--text);
+      text-shadow: 0 6px 22px rgba(0, 0, 0, 0.25);
+    }
+
+    body.light .countdown {
+      text-shadow: none;
     }
 
     .countdown.warn { color: var(--orange); }
@@ -640,11 +698,11 @@
         <span id="statusPill" class="status-pill">準備中</span>
       </div>
 
-      <div>
+      <div class="board-center">
         <div id="examTitle" class="exam-title">載入中...</div>
         <div id="examRange" class="exam-range">--:-- ~ --:--</div>
 
-        <div class="countdown-wrap">
+        <div id="countdownWrap" class="countdown-wrap">
           <div id="countdownLabel" class="countdown-label">距離結束</div>
           <div id="countdown" class="countdown">00:00</div>
         </div>
@@ -1145,11 +1203,13 @@
       const statusPill = document.getElementById("statusPill");
       const examTitle = document.getElementById("examTitle");
       const examRange = document.getElementById("examRange");
+      const countdownWrap = document.getElementById("countdownWrap");
       const countdownLabel = document.getElementById("countdownLabel");
       const countdown = document.getElementById("countdown");
       const nextInfo = document.getElementById("nextInfo");
 
       statusPill.className = "status-pill";
+      countdownWrap.className = "countdown-wrap";
       countdown.className = "countdown";
 
       if (!simEnabled && day.examDate && day.examDate !== todayStr) {
@@ -1195,14 +1255,17 @@
           if (remain <= 60) {
             statusPill.textContent = "即將結束（最後 1 分鐘）";
             statusPill.classList.add("urgent");
+            countdownWrap.classList.add("urgent");
             countdown.classList.add("urgent");
           } else if (remain <= state.warnMin * 60) {
             statusPill.textContent = `倒數提醒（剩餘 ${state.warnMin} 分鐘內）`;
             statusPill.classList.add("warn");
+            countdownWrap.classList.add("warn");
             countdown.classList.add("warn");
           } else {
             statusPill.textContent = "考試進行中";
             statusPill.classList.add("exam");
+            countdownWrap.classList.add("exam");
           }
         } else {
           statusPill.textContent = "休息 / 準備時間";
