@@ -134,7 +134,7 @@
       flex: 1;
       width: 100%;
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 340px;
+      grid-template-columns: minmax(0, 1fr) 360px;
       gap: 16px;
       padding: 16px 20px;
       align-items: stretch;
@@ -231,14 +231,15 @@
       border-top: 1px solid var(--border);
     }
 
+    /* 緊湊版單欄右側欄：免捲動顯示 10~12 人 */
     .sidebar {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 20px;
-      padding: 18px;
+      padding: 14px 16px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 10px;
     }
 
     .sidebar-header {
@@ -246,22 +247,22 @@
       justify-content: space-between;
       align-items: center;
       border-bottom: 1px solid var(--border);
-      padding-bottom: 10px;
+      padding-bottom: 6px;
     }
 
-    .sidebar-header h2 { font-size: 1.2rem; }
+    .sidebar-header h2 { font-size: 1.15rem; }
 
     .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 
     .stat-card {
       background: var(--surface-2);
-      border-radius: 14px;
-      padding: 12px 6px;
+      border-radius: 12px;
+      padding: 8px 6px;
       text-align: center;
     }
 
-    .stat-card .label { font-size: 0.88rem; color: var(--text-muted); margin-bottom: 4px; }
-    .stat-card .num { font-size: 2.4rem; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .stat-card .label { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 2px; }
+    .stat-card .num { font-size: 2.1rem; font-weight: 900; line-height: 1.05; font-variant-numeric: tabular-nums; }
     .stat-card.actual .num { color: var(--green); }
     .stat-card.absent .num { color: var(--red); }
 
@@ -271,47 +272,48 @@
       align-items: center;
       background: rgba(168, 85, 247, 0.12);
       border: 1px solid rgba(168, 85, 247, 0.35);
-      padding: 10px 14px;
-      border-radius: 10px;
-      font-size: 0.95rem;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
     }
 
-    .sub-stat strong { color: var(--purple); font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+    .sub-stat strong { color: var(--purple); font-size: 1.1rem; font-variant-numeric: tabular-nums; }
 
-    .absent-section { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 180px; }
+    .absent-section { flex: 1; display: flex; flex-direction: column; gap: 8px; min-height: 180px; }
 
     .absent-list {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 4px;
       overflow-y: auto;
-      max-height: 360px;
-      padding-right: 4px;
+      max-height: none;
+      padding-right: 2px;
     }
 
     .absent-item {
       background: var(--bg);
       border: 1px solid var(--border);
       border-left: 4px solid var(--red);
-      border-radius: 10px;
-      padding: 10px 12px;
+      border-radius: 8px;
+      padding: 5px 10px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
 
     .absent-item.resource { border-left-color: var(--purple); }
-    .absent-item .info { display: flex; flex-direction: column; gap: 2px; }
-    .absent-item .name-row { font-weight: 700; font-size: 1rem; }
-    .absent-item .meta-row { font-size: 0.82rem; color: var(--text-muted); }
+    .absent-item .info { display: flex; flex-direction: column; gap: 0; }
+    .absent-item .name-row { font-weight: 700; font-size: 0.88rem; line-height: 1.25; }
+    .absent-item .meta-row { font-size: 0.75rem; color: var(--text-muted); line-height: 1.2; }
+    .absent-item button { padding: 2px 7px !important; font-size: 0.75rem !important; flex-shrink: 0; }
 
     .badge {
       display: inline-block;
-      font-size: 0.72rem;
-      padding: 1px 6px;
+      font-size: 0.7rem;
+      padding: 1px 5px;
       border-radius: 4px;
-      margin-left: 6px;
+      margin-left: 5px;
       font-weight: 700;
     }
 
@@ -454,7 +456,7 @@
     <aside class="sidebar">
       <div class="sidebar-header">
         <h2>考場人數統計</h2>
-        <span id="activePeriodTag" style="font-size: 0.85rem; color: var(--text-muted);">目前時段</span>
+        <span id="activePeriodTag" style="font-size: 0.82rem; color: var(--text-muted);">目前時段</span>
       </div>
 
       <div class="stats-grid">
@@ -479,8 +481,8 @@
 
       <div class="absent-section">
         <div style="display:flex; justify-content:space-between; align-items:center;">
-          <h3 style="font-size: 1rem;">缺考 / 資源班明細</h3>
-          <button id="btnOpenAbsentModal" class="primary" style="padding: 5px 10px; font-size: 0.85rem;">+ 新增學生</button>
+          <h3 style="font-size: 0.95rem;">缺考 / 資源班明細</h3>
+          <button id="btnOpenAbsentModal" class="primary" style="padding: 4px 10px; font-size: 0.82rem;">+ 新增學生</button>
         </div>
         <div id="absentList" class="absent-list"></div>
       </div>
@@ -513,7 +515,7 @@
         <label style="font-weight:700; font-size:0.9rem;">☁️ 跨裝置雲端同步（已預設綁定您的 Google Apps Script 網址）</label>
         <input id="inputSyncUrl" type="url" />
         <p style="font-size:0.8rem; color:var(--text-muted);">
-          在辦公室按「儲存並套用」會自動上傳雲端；教室端開啟同一網頁（或嵌入 Google 協作平台）會每 15 秒自動同步最新設定。
+          在辦公室按「儲存並套用」會自動上傳雲端；教室端開啟同一網頁會每 15 秒自動同步最新設定。
         </p>
       </div>
 
@@ -648,7 +650,11 @@
     }
 
     let state = loadState();
-    let syncUrl = localStorage.getItem(SYNC_URL_KEY) || DEFAULT_SYNC_URL;
+    let syncUrl = DEFAULT_SYNC_URL;
+    try {
+      syncUrl = localStorage.getItem(SYNC_URL_KEY) || DEFAULT_SYNC_URL;
+    } catch (e) {}
+
     let simEnabled = false;
     let simMinutes = 510;
     let lastActiveId = null;
@@ -937,7 +943,7 @@
               </div>
               <div class="meta-row">原因：${escapeHtml(r.reason || "未填寫")}</div>
             </div>
-            <button onclick="removeRecord('${r.id}')" style="padding:4px 8px; font-size:0.8rem;">刪除</button>
+            <button onclick="removeRecord('${r.id}')">刪除</button>
           </div>
         `;
       }).join("");
@@ -1120,7 +1126,7 @@
       pushToCloud();
     };
 
-    // 雙模式全螢幕（支援 Google 協作平台內嵌框）
+    // 雙模式全螢幕（支援電腦、Android 平板及 iPad 滿版模式）
     const btnFs = document.getElementById("btnFullscreen");
     const btnExitPseudo = document.getElementById("btnExitPseudoFs");
 
@@ -1146,7 +1152,6 @@
       try {
         await document.documentElement.requestFullscreen();
       } catch (e) {
-        // 若被 Google 協作平台 iframe 擋住，自動切換為滿版看板模式
         enterPseudoFullscreen();
       }
     };
