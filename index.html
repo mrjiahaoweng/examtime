@@ -231,7 +231,7 @@
       border-top: 1px solid var(--border);
     }
 
-    /* 緊湊版單欄右側欄：免捲動顯示 10~12 人 */
+    /* 黃金比例單欄右側欄：一路延伸到底部，約可舒適顯示 10 人 */
     .sidebar {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -279,14 +279,21 @@
 
     .sub-stat strong { color: var(--purple); font-size: 1.1rem; font-variant-numeric: tabular-nums; }
 
-    .absent-section { flex: 1; display: flex; flex-direction: column; gap: 8px; min-height: 180px; }
-
-    .absent-list {
+    .absent-section {
+      flex: 1;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 8px;
+      min-height: 0;
+    }
+
+    .absent-list {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
       overflow-y: auto;
-      max-height: none;
+      max-height: none !important;
       padding-right: 2px;
     }
 
@@ -294,19 +301,19 @@
       background: var(--bg);
       border: 1px solid var(--border);
       border-left: 4px solid var(--red);
-      border-radius: 8px;
-      padding: 5px 10px;
+      border-radius: 9px;
+      padding: 8px 12px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
     }
 
     .absent-item.resource { border-left-color: var(--purple); }
-    .absent-item .info { display: flex; flex-direction: column; gap: 0; }
-    .absent-item .name-row { font-weight: 700; font-size: 0.88rem; line-height: 1.25; }
-    .absent-item .meta-row { font-size: 0.75rem; color: var(--text-muted); line-height: 1.2; }
-    .absent-item button { padding: 2px 7px !important; font-size: 0.75rem !important; flex-shrink: 0; }
+    .absent-item .info { display: flex; flex-direction: column; gap: 2px; }
+    .absent-item .name-row { font-weight: 700; font-size: 0.96rem; line-height: 1.3; }
+    .absent-item .meta-row { font-size: 0.8rem; color: var(--text-muted); line-height: 1.25; }
+    .absent-item button { padding: 4px 8px !important; font-size: 0.78rem !important; flex-shrink: 0; }
 
     .badge {
       display: inline-block;
