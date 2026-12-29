@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>考場時程與倒數計時器</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #334155;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --orange: #f59e0b;
+      --red: #ef4444;
+      --purple: #a855f7;
+      --border: #334155;
+    }
+
+    body.light {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --accent: #0284c7;
+      --green: #16a34a;
+      --orange: #d97706;
+      --red: #dc2626;
+      --purple: #9333ea;
+      --border: #cbd5e1;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      transition: background 0.2s, color 0.2s;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    /* 網頁內模擬滿版模式 */
+    body.pseudo-fs header {
+      display: none;
+    }
+    body.pseudo-fs main {
+      padding: 12px;
+      height: 100vh;
+    }
+    .exit-pseudo-fs {
+      display: none;
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 200;
+      opacity: 0.4;
+    }
+    .exit-pseudo-fs:hover {
+      opacity: 1;
+    }
+    body.pseudo-fs .exit-pseudo-fs {
+      display: inline-block;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 20px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand h1 { font-size: 1.2rem; font-weight: 700; }
+
+    .badge-top {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--text-muted);
+    }
+
+    .badge-top.sync-ok { background: rgba(34, 197, 94, 0.2); color: var(--green); }
+    .badge-top.sync-err { background: rgba(239, 68, 68, 0.2); color: var(--red); }
+    .badge-top.sim { background: var(--orange); color: #000; display: none; }
+    .badge-top.sim.active { display: inline-block; }
+
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    button {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 600;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    button:hover { opacity: 0.9; }
+    button:active { transform: scale(0.98); }
+    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    button.danger { background: var(--red); color: #fff; border-color: var(--red); }
+
+    main {
+      flex: 1;
+      width: 100%;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 340px;
+      gap: 16px;
+      padding: 16px 20px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 820px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .board {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: center;
+      min-height: 70vh;
+    }
+
+    .status-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      font-size: 1.15rem;
+      font-weight: 700;
+      padding: 6px 20px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--accent);
+    }
+
+    .status-pill.exam { background: rgba(34, 197, 94, 0.2); color: var(--green); }
+    .status-pill.warn { background: rgba(245, 158, 11, 0.25); color: var(--orange); }
+    .status-pill.urgent { background: rgba(239, 68, 68, 0.25); color: var(--red); }
+
+    .clock-group { text-align: right; }
+
+    .current-date {
+      font-size: 1.05rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .current-clock {
+      font-size: clamp(2rem, 4.2vw, 3.8rem);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+      line-height: 1.05;
+    }
+
+    .exam-title {
+      font-size: clamp(2rem, 4.2vw, 4rem);
+      font-weight: 800;
+      margin-top: 10px;
+      line-height: 1.15;
+    }
+
+    .exam-range {
+      font-size: clamp(1.8rem, 3.6vw, 3rem);
+      font-weight: 800;
+      color: var(--accent);
+      margin-top: 10px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.03em;
+    }
+
+    .countdown-wrap { margin: 18px 0; }
+    .countdown-label { font-size: 1.2rem; color: var(--text-muted); margin-bottom: 6px; }
+
+    .countdown {
+      font-size: clamp(4.2rem, 11.5vw, 10rem);
+      font-weight: 900;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+      color: var(--text);
+    }
+
+    .countdown.warn { color: var(--orange); }
+    .countdown.urgent { color: var(--red); }
+
+    .next-info {
+      font-size: 1.2rem;
+      color: var(--text-muted);
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .sidebar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .sidebar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    .sidebar-header h2 { font-size: 1.2rem; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+    .stat-card {
+      background: var(--surface-2);
+      border-radius: 14px;
+      padding: 12px 6px;
+      text-align: center;
+    }
+
+    .stat-card .label { font-size: 0.88rem; color: var(--text-muted); margin-bottom: 4px; }
+    .stat-card .num { font-size: 2.4rem; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .stat-card.actual .num { color: var(--green); }
+    .stat-card.absent .num { color: var(--red); }
+
+    .sub-stat {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(168, 85, 247, 0.12);
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+    }
+
+    .sub-stat strong { color: var(--purple); font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+
+    .absent-section { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 180px; }
+
+    .absent-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+      max-height: 360px;
+      padding-right: 4px;
+    }
+
+    .absent-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--red);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .absent-item.resource { border-left-color: var(--purple); }
+    .absent-item .info { display: flex; flex-direction: column; gap: 2px; }
+    .absent-item .name-row { font-weight: 700; font-size: 1rem; }
+    .absent-item .meta-row { font-size: 0.82rem; color: var(--text-muted); }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-left: 6px;
+      font-weight: 700;
+    }
+
+    .badge.absent { background: rgba(239, 68, 68, 0.2); color: var(--red); }
+    .badge.resource { background: rgba(168, 85, 247, 0.2); color: var(--purple); }
+    .badge.scope { background: var(--surface-2); color: var(--text-muted); }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 880px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: 0.85rem; color: var(--text-muted); font-weight: 600; }
+
+    input, select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.95rem;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { border-bottom: 1px solid var(--border); padding: 8px 6px; text-align: left; white-space: nowrap; }
+    td input[type="text"] { width: 100%; min-width: 120px; }
+    td input[type="number"] { width: 68px; }
+
+    .time-24 { display: inline-flex; align-items: center; gap: 3px; }
+    .time-24 select { padding: 6px 4px; font-size: 0.9rem; font-variant-numeric: tabular-nums; width: 58px; }
+
+    .sim-bar {
+      background: var(--surface-2);
+      padding: 12px;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sync-box {
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 12px;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .empty-hint {
+      text-align: center;
+      color: var(--text-muted);
+      padding: 20px 8px;
+      font-size: 0.9rem;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <button id="btnExitPseudoFs" class="exit-pseudo-fs">✕ 退出滿版</button>
+
+  <header>
+    <div class="brand">
+      <h1>考場時程與倒數計時器</h1>
+      <span id="simBadge" class="badge-top sim">模擬時間中</span>
+      <span id="syncStatus" class="badge-top">連線雲端中...</span>
+    </div>
+    <div class="controls">
+      <button id="btnSyncNow">🔄 立即同步</button>
+      <button id="btnSound">🔔 鐘聲試聽</button>
+      <button id="btnTheme">🌗 切換亮暗</button>
+      <button id="btnFullscreen">⛶ 全螢幕</button>
+      <button id="btnSettings" class="primary">⚙️ 時程與設定</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="board">
+      <div class="status-row">
+        <span id="statusPill" class="status-pill">準備中</span>
+        <div class="clock-group">
+          <div id="currentDate" class="current-date">----/--/--</div>
+          <div id="currentClock" class="current-clock">00:00:00</div>
+        </div>
+      </div>
+
+      <div>
+        <div id="examTitle" class="exam-title">載入中...</div>
+        <div id="examRange" class="exam-range">--:-- ~ --:--</div>
+
+        <div class="countdown-wrap">
+          <div id="countdownLabel" class="countdown-label">距離結束</div>
+          <div id="countdown" class="countdown">00:00</div>
+        </div>
+      </div>
+
+      <div id="nextInfo" class="next-info">下一節：無</div>
+    </section>
+
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h2>考場人數統計</h2>
+        <span id="activePeriodTag" style="font-size: 0.85rem; color: var(--text-muted);">目前時段</span>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="label">應到</div>
+          <div id="statExpected" class="num">0</div>
+        </div>
+        <div class="stat-card actual">
+          <div class="label">實到</div>
+          <div id="statActual" class="num">0</div>
+        </div>
+        <div class="stat-card absent">
+          <div class="label">缺席</div>
+          <div id="statAbsent" class="num">0</div>
+        </div>
+      </div>
+
+      <div class="sub-stat">
+        <span>資源班抽離人數</span>
+        <strong id="statResource">0 人</strong>
+      </div>
+
+      <div class="absent-section">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h3 style="font-size: 1rem;">缺考 / 資源班明細</h3>
+          <button id="btnOpenAbsentModal" class="primary" style="padding: 5px 10px; font-size: 0.85rem;">+ 新增學生</button>
+        </div>
+        <div id="absentList" class="absent-list"></div>
+      </div>
+    </aside>
+  </main>
+
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>時程與全班設定（24 小時制）</h2>
+        <button id="btnCloseSettings">✕ 關閉</button>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label>考試日期（只有當天會啟動倒數）</label>
+          <input id="inputExamDate" type="date" />
+        </div>
+        <div class="field">
+          <label>全班應到人數</label>
+          <input id="inputExpected" type="number" min="1" max="200" value="28" />
+        </div>
+        <div class="field">
+          <label>結束提醒（分鐘前變橘色）</label>
+          <input id="inputWarnMin" type="number" min="1" max="30" value="5" />
+        </div>
+      </div>
+
+      <div class="sync-box">
+        <label style="font-weight:700; font-size:0.9rem;">☁️ 跨裝置雲端同步（已預設綁定您的 Google Apps Script 網址）</label>
+        <input id="inputSyncUrl" type="url" />
+        <p style="font-size:0.8rem; color:var(--text-muted);">
+          在辦公室按「儲存並套用」會自動上傳雲端；教室端開啟同一網頁（或嵌入 Google 協作平台）會每 15 秒自動同步最新設定。
+        </p>
+      </div>
+
+      <div class="sim-bar">
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:600;">
+          <input id="chkSimMode" type="checkbox" />
+          啟用模擬時間預覽（忽略日期限制，方便提前測試）
+        </label>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <input id="simSlider" type="range" min="450" max="1020" value="510" style="flex:1;" />
+          <span id="simTimeLabel" style="font-variant-numeric:tabular-nums; font-weight:700; width:60px;">08:30</span>
+        </div>
+      </div>
+
+      <div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <h3>考試與休息時程表</h3>
+          <button id="btnAddSlot" class="primary" style="padding:5px 10px; font-size:0.85rem;">+ 新增時段</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>名稱</th>
+                <th>類型</th>
+                <th>開始（24H）</th>
+                <th>結束（24H）</th>
+                <th>預設資源班</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="scheduleTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button id="btnResetDefault" class="danger">重設預設值</button>
+        <button id="btnSaveSettings" class="primary">儲存並套用</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="absentModal" class="modal-backdrop">
+    <div class="modal" style="max-width: 480px;">
+      <div class="modal-header">
+        <h2>新增缺考 / 資源班學生</h2>
+        <button id="btnCloseAbsentModal">✕</button>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label>座號</label>
+          <input id="abSeat" type="text" placeholder="例如：05" />
+        </div>
+        <div class="field">
+          <label>姓名</label>
+          <input id="abName" type="text" placeholder="例如：王小明" />
+        </div>
+        <div class="field">
+          <label>類別</label>
+          <select id="abType">
+            <option value="absent">缺席（病假/事假等）</option>
+            <option value="resource">資源班抽離</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>套用範圍</label>
+          <select id="abScope"></select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>原因備註</label>
+        <input id="abReason" type="text" placeholder="例如：病假、事假、資源班考試" />
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button id="btnCancelAbsent">取消</button>
+        <button id="btnConfirmAbsent" class="primary">加入名單</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "exam_dashboard_v5";
+    const SYNC_URL_KEY = "exam_dashboard_sync_url_v5";
+    const DEFAULT_SYNC_URL = "https://script.google.com/macros/s/AKfycbzAWJb3sOzcDRquHN6wtxpx-t9KAcBZUEX8dcQabyro6ibB4H9O2-y-QE9x67_nnGg_/exec";
+
+    function getTodayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    const DEFAULT_STATE = {
+      examDate: getTodayStr(),
+      expected: 28,
+      warnMin: 5,
+      theme: "dark",
+      schedule: [
+        { id: "s1", title: "預備 / 發考卷", type: "break", start: "08:15", end: "08:20", resourceCount: 0 },
+        { id: "s2", title: "第一節 國語", type: "exam", start: "08:20", end: "09:00", resourceCount: 2 },
+        { id: "s3", title: "下課休息", type: "break", start: "09:00", end: "09:20", resourceCount: 0 },
+        { id: "s4", title: "第二節 數學", type: "exam", start: "09:20", end: "10:00", resourceCount: 3 },
+        { id: "s5", title: "下課休息", type: "break", start: "10:00", end: "10:20", resourceCount: 0 },
+        { id: "s6", title: "第三節 英語", type: "exam", start: "10:20", end: "11:00", resourceCount: 1 }
+      ],
+      records: [
+        { id: "r1", seat: "07", name: "陳小華", type: "absent", reason: "病假", scope: "all" },
+        { id: "r2", seat: "12", name: "林小美", type: "resource", reason: "資源班考試", scope: "s2" }
+      ]
+    };
+
+    function cloneObj(obj) { return JSON.parse(JSON.stringify(obj)); }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            examDate: typeof parsed.examDate === "string" ? parsed.examDate : getTodayStr(),
+            expected: Number(parsed.expected) || DEFAULT_STATE.expected,
+            warnMin: Number(parsed.warnMin) || DEFAULT_STATE.warnMin,
+            theme: parsed.theme === "light" ? "light" : "dark",
+            schedule: Array.isArray(parsed.schedule) ? parsed.schedule : cloneObj(DEFAULT_STATE.schedule),
+            records: Array.isArray(parsed.records) ? parsed.records : cloneObj(DEFAULT_STATE.records)
+          };
+        }
+      } catch (e) {}
+      return cloneObj(DEFAULT_STATE);
+    }
+
+    let state = loadState();
+    let syncUrl = localStorage.getItem(SYNC_URL_KEY) || DEFAULT_SYNC_URL;
+    let simEnabled = false;
+    let simMinutes = 510;
+    let lastActiveId = null;
+    let syncTimer = null;
+
+    function saveLocal() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        localStorage.setItem(SYNC_URL_KEY, syncUrl);
+      } catch (e) {}
+    }
+
+    function setSyncBadge(text, cls) {
+      const el = document.getElementById("syncStatus");
+      el.textContent = text;
+      el.className = "badge-top" + (cls ? " " + cls : "");
+      document.getElementById("btnSyncNow").style.display = syncUrl ? "inline-block" : "none";
+    }
+
+    async function pushToCloud() {
+      if (!syncUrl) return;
+      setSyncBadge("同步上傳中...", "");
+      try {
+        await fetch(syncUrl, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(state)
+        });
+        setSyncBadge("已同步雲端 " + formatClock24(new Date()), "sync-ok");
+      } catch (e) {
+        setSyncBadge("上傳失敗", "sync-err");
+      }
+    }
+
+    async function pullFromCloud() {
+      if (!syncUrl) {
+        setSyncBadge("本機模式", "");
+        return;
+      }
+      try {
+        const res = await fetch(syncUrl + (syncUrl.includes("?") ? "&" : "?") + "t=" + Date.now());
+        if (!res.ok) throw new Error("fetch failed");
+        const data = await res.json();
+        if (data && Array.isArray(data.schedule)) {
+          state = {
+            examDate: typeof data.examDate === "string" ? data.examDate : getTodayStr(),
+            expected: Number(data.expected) || 28,
+            warnMin: Number(data.warnMin) || 5,
+            theme: data.theme === "light" ? "light" : "dark",
+            schedule: data.schedule,
+            records: Array.isArray(data.records) ? data.records : []
+          };
+          saveLocal();
+          applyTheme();
+          render();
+          setSyncBadge("雲端已同步 " + formatClock24(new Date()), "sync-ok");
+        } else {
+          setSyncBadge("雲端尚無資料（按儲存上傳）", "");
+        }
+      } catch (e) {
+        setSyncBadge("同步連線失敗", "sync-err");
+      }
+    }
+
+    function restartAutoSync() {
+      if (syncTimer) clearInterval(syncTimer);
+      if (syncUrl) {
+        pullFromCloud();
+        syncTimer = setInterval(pullFromCloud, 15000);
+      } else {
+        setSyncBadge("本機模式", "");
+      }
+    }
+
+    function applyTheme() {
+      document.body.classList.toggle("light", state.theme === "light");
+    }
+
+    function normalizeHHMM(str) {
+      if (typeof str !== "string" || !str.includes(":")) return "08:00";
+      const parts = str.split(":");
+      const h = Math.min(23, Math.max(0, parseInt(parts[0], 10) || 0));
+      const m = Math.min(59, Math.max(0, parseInt(parts[1], 10) || 0));
+      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+    }
+
+    function toSeconds(hhmm) {
+      const [h, m] = normalizeHHMM(hhmm).split(":").map(Number);
+      return h * 3600 + m * 60;
+    }
+
+    function formatClock24(dateObj) {
+      return `${String(dateObj.getHours()).padStart(2, "0")}:${String(dateObj.getMinutes()).padStart(2, "0")}:${String(dateObj.getSeconds()).padStart(2, "0")}`;
+    }
+
+    function formatCountdown(sec) {
+      sec = Math.max(0, Math.floor(sec));
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      return h > 0
+        ? `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`
+        : `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function playBell() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.001, now + i * 0.22);
+          gain.gain.exponentialRampToValueAtTime(0.2, now + i * 0.22 + 0.05);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.22 + 0.6);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.22);
+          osc.stop(now + i * 0.22 + 0.65);
+        });
+      } catch (e) {}
+    }
+
+    function getCurrentSeconds() {
+      if (simEnabled) return simMinutes * 60;
+      const now = new Date();
+      return now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+    }
+
+    function getSortedSchedule() {
+      return [...state.schedule].sort((a, b) => toSeconds(a.start) - toSeconds(b.start));
+    }
+
+    function escapeHtml(str) {
+      return String(str == null ? "" : str).replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[m]);
+    }
+
+    function render() {
+      const sorted = getSortedSchedule();
+      const nowObj = new Date();
+      const todayStr = getTodayStr();
+      const nowSec = getCurrentSeconds();
+
+      document.getElementById("currentDate").textContent = todayStr.replace(/-/g, "/");
+
+      if (simEnabled) {
+        const hh = String(Math.floor(simMinutes / 60)).padStart(2, "0");
+        const mm = String(simMinutes % 60).padStart(2, "0");
+        document.getElementById("currentClock").textContent = `${hh}:${mm}:00`;
+      } else {
+        document.getElementById("currentClock").textContent = formatClock24(nowObj);
+      }
+
+      document.getElementById("simBadge").classList.toggle("active", simEnabled);
+
+      const statusPill = document.getElementById("statusPill");
+      const examTitle = document.getElementById("examTitle");
+      const examRange = document.getElementById("examRange");
+      const countdownLabel = document.getElementById("countdownLabel");
+      const countdown = document.getElementById("countdown");
+      const nextInfo = document.getElementById("nextInfo");
+
+      statusPill.className = "status-pill";
+      countdown.className = "countdown";
+
+      if (!simEnabled && state.examDate && state.examDate !== todayStr) {
+        const targetMs = new Date(state.examDate + "T00:00:00").getTime();
+        const todayMs = new Date(todayStr + "T00:00:00").getTime();
+        const diffDays = Math.round((targetMs - todayMs) / 86400000);
+
+        statusPill.textContent = "非考試日期";
+        examTitle.textContent = diffDays > 0 ? "考試尚未到來" : "本次考試日期已過";
+        examRange.textContent = `預定考試日：${state.examDate.replace(/-/g, "/")}`;
+        countdownLabel.textContent = diffDays > 0 ? "距離考試日期" : "已結束";
+        countdown.textContent = diffDays > 0 ? `${diffDays} 天` : "--:--";
+        nextInfo.textContent = sorted.length
+          ? `當日首節：${sorted[0].title}（${normalizeHHMM(sorted[0].start)} ~ ${normalizeHHMM(sorted[0].end)}）`
+          : "尚未設定考試時程";
+        lastActiveId = null;
+        renderAttendance(null);
+        return;
+      }
+
+      let active = null;
+      let next = null;
+
+      for (const slot of sorted) {
+        const st = toSeconds(slot.start);
+        const en = toSeconds(slot.end);
+        if (nowSec >= st && nowSec < en) active = slot;
+        else if (st > nowSec && !next) next = slot;
+      }
+
+      if (active) {
+        const remain = toSeconds(active.end) - nowSec;
+        if (lastActiveId && lastActiveId !== active.id) playBell();
+        lastActiveId = active.id;
+
+        examTitle.textContent = active.title;
+        examRange.textContent = `${normalizeHHMM(active.start)} ~ ${normalizeHHMM(active.end)}`;
+        countdownLabel.textContent = active.type === "exam" ? "考試剩餘時間" : "距離結束";
+        countdown.textContent = formatCountdown(remain);
+
+        if (active.type === "exam") {
+          if (remain <= 60) {
+            statusPill.textContent = "即將結束（最後 1 分鐘）";
+            statusPill.classList.add("urgent");
+            countdown.classList.add("urgent");
+          } else if (remain <= state.warnMin * 60) {
+            statusPill.textContent = `倒數提醒（剩餘 ${state.warnMin} 分鐘內）`;
+            statusPill.classList.add("warn");
+            countdown.classList.add("warn");
+          } else {
+            statusPill.textContent = "考試進行中";
+            statusPill.classList.add("exam");
+          }
+        } else {
+          statusPill.textContent = "休息 / 準備時間";
+        }
+      } else if (next) {
+        const waitSec = toSeconds(next.start) - nowSec;
+        examTitle.textContent = "尚未開始 / 空檔時間";
+        examRange.textContent = `下一節：${normalizeHHMM(next.start)} ~ ${normalizeHHMM(next.end)}`;
+        countdownLabel.textContent = `距離「${next.title}」開始`;
+        countdown.textContent = formatCountdown(waitSec);
+        statusPill.textContent = "等待中";
+        lastActiveId = null;
+      } else {
+        examTitle.textContent = "今日所有時程已結束";
+        examRange.textContent = state.examDate ? `考試日期：${state.examDate.replace(/-/g, "/")}` : "辛苦了！";
+        countdownLabel.textContent = "剩餘時間";
+        countdown.textContent = "00:00";
+        statusPill.textContent = "已結束";
+        lastActiveId = null;
+      }
+
+      nextInfo.textContent = next
+        ? `下一節：${next.title}（${normalizeHHMM(next.start)} ~ ${normalizeHHMM(next.end)}）`
+        : "下一節：今日已無後續時程";
+
+      renderAttendance(active);
+    }
+
+    function renderAttendance(active) {
+      const activeId = active ? active.id : null;
+      document.getElementById("activePeriodTag").textContent = active ? active.title : "全天檢視";
+
+      const relevant = state.records.filter(r => r.scope === "all" || (activeId && r.scope === activeId));
+      const absentRecords = relevant.filter(r => r.type === "absent");
+      const resourceRecords = relevant.filter(r => r.type === "resource");
+
+      const baseResource = active ? Number(active.resourceCount || 0) : 0;
+      const resourceCount = Math.max(baseResource, resourceRecords.length);
+      const absentCount = absentRecords.length;
+      const actualCount = Math.max(0, state.expected - absentCount - resourceCount);
+
+      document.getElementById("statExpected").textContent = state.expected;
+      document.getElementById("statActual").textContent = actualCount;
+      document.getElementById("statAbsent").textContent = absentCount;
+      document.getElementById("statResource").textContent = `${resourceCount} 人`;
+
+      const listEl = document.getElementById("absentList");
+      if (relevant.length === 0) {
+        listEl.innerHTML = `<div class="empty-hint">目前沒有登錄缺考或資源班名單</div>`;
+        return;
+      }
+
+      listEl.innerHTML = relevant.map(r => {
+        const scopeLabel = r.scope === "all"
+          ? "全天"
+          : (state.schedule.find(s => s.id === r.scope)?.title || "指定節次");
+        return `
+          <div class="absent-item ${r.type === "resource" ? "resource" : ""}">
+            <div class="info">
+              <div class="name-row">
+                ${escapeHtml(r.seat)}號 ${escapeHtml(r.name)}
+                <span class="badge ${r.type}">${r.type === "resource" ? "資源班" : "缺席"}</span>
+                <span class="badge scope">${escapeHtml(scopeLabel)}</span>
+              </div>
+              <div class="meta-row">原因：${escapeHtml(r.reason || "未填寫")}</div>
+            </div>
+            <button onclick="removeRecord('${r.id}')" style="padding:4px 8px; font-size:0.8rem;">刪除</button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.removeRecord = function(id) {
+      state.records = state.records.filter(r => r.id !== id);
+      saveLocal();
+      pushToCloud();
+      render();
+    };
+
+    function buildTime24Select(clsPrefix, hhmm) {
+      const [hVal, mVal] = normalizeHHMM(hhmm).split(":");
+      let hOpts = "";
+      for (let h = 0; h < 24; h++) {
+        const hs = String(h).padStart(2, "0");
+        hOpts += `<option value="${hs}" ${hs === hVal ? "selected" : ""}>${hs}</option>`;
+      }
+      let mOpts = "";
+      for (let m = 0; m < 60; m++) {
+        const ms = String(m).padStart(2, "0");
+        mOpts += `<option value="${ms}" ${ms === mVal ? "selected" : ""}>${ms}</option>`;
+      }
+      return `
+        <div class="time-24">
+          <select class="${clsPrefix}-h">${hOpts}</select>
+          <span>:</span>
+          <select class="${clsPrefix}-m">${mOpts}</select>
+        </div>
+      `;
+    }
+
+    const settingsModal = document.getElementById("settingsModal");
+
+    function renderScheduleTable() {
+      const tbody = document.getElementById("scheduleTbody");
+      tbody.innerHTML = state.schedule.map((slot, idx) => `
+        <tr data-id="${escapeHtml(slot.id)}">
+          <td><input type="text" class="slot-title" value="${escapeHtml(slot.title)}" /></td>
+          <td>
+            <select class="slot-type">
+              <option value="exam" ${slot.type === "exam" ? "selected" : ""}>考試</option>
+              <option value="break" ${slot.type === "break" ? "selected" : ""}>休息/準備</option>
+            </select>
+          </td>
+          <td>${buildTime24Select("slot-start", slot.start)}</td>
+          <td>${buildTime24Select("slot-end", slot.end)}</td>
+          <td><input type="number" class="slot-res" min="0" value="${Number(slot.resourceCount || 0)}" /></td>
+          <td><button class="danger" style="padding:4px 8px;" onclick="deleteSlot(${idx})">刪</button></td>
+        </tr>
+      `).join("");
+    }
+
+    window.deleteSlot = function(idx) {
+      state.schedule.splice(idx, 1);
+      renderScheduleTable();
+    };
+
+    function updateSimLabel() {
+      const hh = String(Math.floor(simMinutes / 60)).padStart(2, "0");
+      const mm = String(simMinutes % 60).padStart(2, "0");
+      document.getElementById("simTimeLabel").textContent = `${hh}:${mm}`;
+    }
+
+    document.getElementById("btnSettings").onclick = () => {
+      document.getElementById("inputExamDate").value = state.examDate || getTodayStr();
+      document.getElementById("inputExpected").value = state.expected;
+      document.getElementById("inputWarnMin").value = state.warnMin;
+      document.getElementById("inputSyncUrl").value = syncUrl;
+      document.getElementById("chkSimMode").checked = simEnabled;
+      document.getElementById("simSlider").value = simMinutes;
+      updateSimLabel();
+      renderScheduleTable();
+      settingsModal.classList.add("open");
+    };
+
+    document.getElementById("btnCloseSettings").onclick = () => settingsModal.classList.remove("open");
+    document.getElementById("btnSyncNow").onclick = pullFromCloud;
+
+    document.getElementById("chkSimMode").onchange = (e) => {
+      simEnabled = e.target.checked;
+      render();
+    };
+
+    document.getElementById("simSlider").oninput = (e) => {
+      simMinutes = Number(e.target.value);
+      updateSimLabel();
+      if (simEnabled) render();
+    };
+
+    document.getElementById("btnAddSlot").onclick = () => {
+      state.schedule.push({
+        id: "s" + Date.now(),
+        title: "新考試節次",
+        type: "exam",
+        start: "11:10",
+        end: "11:50",
+        resourceCount: 0
+      });
+      renderScheduleTable();
+    };
+
+    document.getElementById("btnSaveSettings").onclick = () => {
+      state.examDate = document.getElementById("inputExamDate").value || getTodayStr();
+      state.expected = Math.max(1, Number(document.getElementById("inputExpected").value) || 28);
+      state.warnMin = Math.max(1, Number(document.getElementById("inputWarnMin").value) || 5);
+      syncUrl = document.getElementById("inputSyncUrl").value.trim() || DEFAULT_SYNC_URL;
+
+      const rows = document.querySelectorAll("#scheduleTbody tr");
+      const nextSchedule = [];
+      rows.forEach(tr => {
+        nextSchedule.push({
+          id: tr.dataset.id || ("s" + Date.now() + Math.random()),
+          title: tr.querySelector(".slot-title").value.trim() || "未命名時段",
+          type: tr.querySelector(".slot-type").value,
+          start: `${tr.querySelector(".slot-start-h").value}:${tr.querySelector(".slot-start-m").value}`,
+          end: `${tr.querySelector(".slot-end-h").value}:${tr.querySelector(".slot-end-m").value}`,
+          resourceCount: Math.max(0, Number(tr.querySelector(".slot-res").value) || 0)
+        });
+      });
+
+      state.schedule = nextSchedule;
+      saveLocal();
+      settingsModal.classList.remove("open");
+      render();
+      pushToCloud();
+      restartAutoSync();
+    };
+
+    document.getElementById("btnResetDefault").onclick = () => {
+      if (confirm("確定要重設為預設時程與名單嗎？")) {
+        state = cloneObj(DEFAULT_STATE);
+        saveLocal();
+        applyTheme();
+        settingsModal.classList.remove("open");
+        render();
+        pushToCloud();
+      }
+    };
+
+    const absentModal = document.getElementById("absentModal");
+    document.getElementById("btnOpenAbsentModal").onclick = () => {
+      const sel = document.getElementById("abScope");
+      sel.innerHTML = `<option value="all">整天所有考試</option>` +
+        getSortedSchedule().map(s => `<option value="${s.id}">${escapeHtml(s.title)}（${normalizeHHMM(s.start)}）</option>`).join("");
+      document.getElementById("abSeat").value = "";
+      document.getElementById("abName").value = "";
+      document.getElementById("abReason").value = "";
+      absentModal.classList.add("open");
+    };
+
+    document.getElementById("btnCloseAbsentModal").onclick = () => absentModal.classList.remove("open");
+    document.getElementById("btnCancelAbsent").onclick = () => absentModal.classList.remove("open");
+
+    document.getElementById("btnConfirmAbsent").onclick = () => {
+      const seat = document.getElementById("abSeat").value.trim() || "--";
+      const name = document.getElementById("abName").value.trim();
+      const type = document.getElementById("abType").value;
+      const scope = document.getElementById("abScope").value;
+      const reason = document.getElementById("abReason").value.trim();
+
+      if (!name) {
+        alert("請輸入學生姓名");
+        return;
+      }
+
+      state.records.push({ id: "r" + Date.now(), seat, name, type, scope, reason });
+      saveLocal();
+      pushToCloud();
+      absentModal.classList.remove("open");
+      render();
+    };
+
+    document.getElementById("btnSound").onclick = playBell;
+    document.getElementById("btnTheme").onclick = () => {
+      state.theme = state.theme === "dark" ? "light" : "dark";
+      applyTheme();
+      saveLocal();
+      pushToCloud();
+    };
+
+    // 雙模式全螢幕（支援 Google 協作平台內嵌框）
+    const btnFs = document.getElementById("btnFullscreen");
+    const btnExitPseudo = document.getElementById("btnExitPseudoFs");
+
+    function enterPseudoFullscreen() {
+      document.body.classList.add("pseudo-fs");
+    }
+
+    function exitPseudoFullscreen() {
+      document.body.classList.remove("pseudo-fs");
+    }
+
+    btnExitPseudo.onclick = exitPseudoFullscreen;
+
+    btnFs.onclick = async () => {
+      if (document.body.classList.contains("pseudo-fs")) {
+        exitPseudoFullscreen();
+        return;
+      }
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+        return;
+      }
+      try {
+        await document.documentElement.requestFullscreen();
+      } catch (e) {
+        // 若被 Google 協作平台 iframe 擋住，自動切換為滿版看板模式
+        enterPseudoFullscreen();
+      }
+    };
+
+    applyTheme();
+    render();
+    restartAutoSync();
+    setInterval(render, 1000);
+  </script>
+</body>
+</html>
