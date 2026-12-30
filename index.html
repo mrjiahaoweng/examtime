@@ -91,6 +91,13 @@
       border-color: var(--orange);
     }
 
+    /* 鐘聲關閉按鈕樣式 */
+    #btnSoundToggle.sound-off {
+      background: rgba(239, 68, 68, 0.2);
+      color: var(--red);
+      border-color: rgba(239, 68, 68, 0.5);
+    }
+
     header {
       display: flex;
       justify-content: space-between;
@@ -150,6 +157,23 @@
     .badge-top.sim.active { display: inline-block; }
 
     .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    .sound-group {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .sound-group button {
+      border: none;
+      border-radius: 0;
+    }
+    .sound-group #btnSound {
+      border-left: 1px solid var(--border);
+      padding-left: 10px;
+      padding-right: 10px;
+    }
 
     button {
       background: var(--surface-2);
@@ -799,7 +823,10 @@
     <div class="controls">
       <button id="btnLock" title="鎖定畫面防誤觸（所有裝置同步）">🔓</button>
       <button id="btnSyncNow" class="lock-disable">🔄 立即同步</button>
-      <button id="btnSound" class="lock-disable">🔔 鐘聲試聽</button>
+      <div class="sound-group lock-disable">
+        <button id="btnSoundToggle" title="點擊開啟或關閉換節自動鐘聲">🔔 鐘聲開啟</button>
+        <button id="btnSound" title="試聽鐘聲">試聽</button>
+      </div>
       <button id="btnTheme" class="lock-disable">🌗 切換亮暗</button>
       <button id="btnFullscreen" class="lock-disable">⛶ 全螢幕</button>
       <button id="btnSettings" class="primary lock-disable">⚙️ 時程與設定</button>
@@ -918,6 +945,15 @@
           <label>結束提醒（分鐘前變橘色）</label>
           <input id="inputWarnMin" type="number" min="1" max="30" value="5" />
         </div>
+      </div>
+
+      <!-- 鐘聲設定開關 -->
+      <div class="sim-bar" style="flex-direction:row; justify-content:space-between; align-items:center; flex-wrap:wrap;">
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:700;">
+          <input id="chkSoundEnabled" type="checkbox" checked />
+          開啟換節自動鐘聲提醒（取消勾選即為靜音）
+        </label>
+        <button id="btnModalTestSound" type="button" style="padding:5px 12px; font-size:0.85rem;">🔔 試聽鐘聲</button>
       </div>
 
       <!-- 全班資源班學生名單（共用） -->
@@ -1039,6 +1075,7 @@
     const DEFAULT_STATE = {
       expected: 28,
       warnMin: 5,
+      soundEnabled: true,
       theme: "dark",
       locked: false,
       activeDayIndex: 0,
@@ -1142,6 +1179,7 @@
       return {
         expected: Number(parsed.expected) || DEFAULT_STATE.expected,
         warnMin: Number(parsed.warnMin) || DEFAULT_STATE.warnMin,
+        soundEnabled: parsed.soundEnabled !== false,
         theme: parsed.theme === "light" ? "light" : "dark",
         locked: Boolean(parsed.locked),
         activeDayIndex,
@@ -1181,10 +1219,25 @@
       document.getElementById("examNote").readOnly = locked;
     }
 
+    function applySoundUI() {
+      const enabled = state.soundEnabled !== false;
+      const btnToggle = document.getElementById("btnSoundToggle");
+      btnToggle.textContent = enabled ? "🔔 鐘聲開啟" : "🔕 鐘聲關閉";
+      btnToggle.classList.toggle("sound-off", !enabled);
+    }
+
     document.getElementById("btnLock").onclick = () => {
       state.locked = !state.locked;
       saveLocal();
       applyLockUI();
+      pushToCloud();
+    };
+
+    document.getElementById("btnSoundToggle").onclick = () => {
+      if (state.locked) return;
+      state.soundEnabled = !(state.soundEnabled !== false);
+      applySoundUI();
+      saveLocal();
       pushToCloud();
     };
 
@@ -1255,6 +1308,7 @@
           saveLocal();
           applyTheme();
           applyLockUI();
+          applySoundUI();
           renderDaySwitcher();
           render();
           setSyncBadge("雲端已同步 " + formatClock24(new Date()), "sync-ok");
@@ -1307,7 +1361,8 @@
         : `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
     }
 
-    function playBell() {
+    function playBell(force = false) {
+      if (!force && state.soundEnabled === false) return;
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
@@ -1910,6 +1965,7 @@
       modalEditDayIndex = state.activeDayIndex;
       document.getElementById("inputExpected").value = state.expected;
       document.getElementById("inputWarnMin").value = state.warnMin;
+      document.getElementById("chkSoundEnabled").checked = state.soundEnabled !== false;
       document.getElementById("inputSyncUrl").value = syncUrl;
       document.getElementById("chkSimMode").checked = simEnabled;
       document.getElementById("simSlider").value = simMinutes;
@@ -1919,6 +1975,8 @@
       loadModalDayFields();
       settingsModal.classList.add("open");
     };
+
+    document.getElementById("btnModalTestSound").onclick = () => playBell(true);
 
     document.getElementById("btnAddDay").onclick = () => {
       saveResourcePoolDraft();
@@ -1983,11 +2041,13 @@
       saveCurrentModalDayDraft();
       state.expected = Math.max(1, Number(document.getElementById("inputExpected").value) || 28);
       state.warnMin = Math.max(1, Number(document.getElementById("inputWarnMin").value) || 5);
+      state.soundEnabled = document.getElementById("chkSoundEnabled").checked;
       syncUrl = document.getElementById("inputSyncUrl").value.trim() || DEFAULT_SYNC_URL;
       state.activeDayIndex = modalEditDayIndex;
       noteEl.value = getCurrentDay().note || "";
 
       saveLocal();
+      applySoundUI();
       settingsModal.classList.remove("open");
       renderDaySwitcher();
       render();
@@ -2003,6 +2063,7 @@
         saveLocal();
         applyTheme();
         applyLockUI();
+        applySoundUI();
         settingsModal.classList.remove("open");
         renderDaySwitcher();
         render();
@@ -2045,7 +2106,7 @@
       render();
     };
 
-    document.getElementById("btnSound").onclick = () => { if (!state.locked) playBell(); };
+    document.getElementById("btnSound").onclick = () => { if (!state.locked) playBell(true); };
     document.getElementById("btnTheme").onclick = () => {
       if (state.locked) return;
       state.theme = state.theme === "dark" ? "light" : "dark";
@@ -2082,6 +2143,7 @@
 
     applyTheme();
     applyLockUI();
+    applySoundUI();
     renderDaySwitcher();
     render();
     restartAutoSync();
