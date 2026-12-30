@@ -335,12 +335,12 @@
 
     .note-area:focus { border-color: var(--accent); }
 
-    /* 中間主看板：視覺層次 科目最大 -> 考試時間第二大 -> 倒數維持原大小 */
+    /* 中間主看板：已等比例縮小約 25% 以適配教室大屏 */
     .board {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 20px;
-      padding: 28px 32px;
+      padding: 24px 28px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -355,9 +355,9 @@
     }
 
     .status-pill {
-      font-size: 1.25rem;
+      font-size: 1.15rem;
       font-weight: 700;
-      padding: 8px 28px;
+      padding: 7px 24px;
       border-radius: 999px;
       background: var(--surface-2);
       color: var(--accent);
@@ -372,75 +372,75 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 16px;
+      gap: 14px;
       margin: auto 0;
       width: 100%;
     }
 
-    /* 1. 科目名稱（最大） */
+    /* 1. 科目名稱（最大，等比例縮小） */
     .exam-title {
-      font-size: clamp(3.2rem, 6.2vw, 6.5rem);
+      font-size: clamp(2.4rem, 4.6vw, 4.8rem);
       font-weight: 900;
-      line-height: 1.1;
+      line-height: 1.12;
       letter-spacing: 0.02em;
       color: var(--text);
     }
 
-    /* 2. 考試時間（第二大） */
+    /* 2. 考試時間（第二大，等比例縮小） */
     .exam-range {
-      font-size: clamp(2.4rem, 4.4vw, 4.2rem);
+      font-size: clamp(1.8rem, 3.2vw, 3.1rem);
       font-weight: 900;
       color: var(--accent);
       font-variant-numeric: tabular-nums;
       letter-spacing: 0.04em;
-      line-height: 1.1;
+      line-height: 1.12;
     }
 
-    /* 3. 純淨質感版倒數時間區塊（無進度條） */
+    /* 3. 純淨質感版倒數時間區塊（等比例縮小） */
     .countdown-wrap {
-      margin-top: 14px;
-      padding: 24px 44px 28px;
+      margin-top: 12px;
+      padding: 18px 36px 22px;
       background: linear-gradient(155deg, rgba(51, 65, 85, 0.55) 0%, rgba(15, 23, 42, 0.9) 100%);
       border: 2px solid var(--border);
-      border-radius: 26px;
-      min-width: min(100%, 460px);
-      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+      border-radius: 22px;
+      min-width: min(100%, 340px);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.09);
       transition: border-color 0.3s, box-shadow 0.3s, background 0.3s;
     }
 
     body.light .countdown-wrap {
       background: linear-gradient(155deg, #ffffff 0%, #f1f5f9 100%);
-      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
     }
 
     .countdown-wrap.exam {
       border-color: rgba(34, 197, 94, 0.5);
-      box-shadow: 0 14px 34px rgba(34, 197, 94, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      box-shadow: 0 12px 30px rgba(34, 197, 94, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.1);
     }
 
     .countdown-wrap.warn {
       border-color: rgba(245, 158, 11, 0.75);
-      box-shadow: 0 14px 34px rgba(245, 158, 11, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      box-shadow: 0 12px 30px rgba(245, 158, 11, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.1);
     }
 
     .countdown-wrap.urgent {
       border-color: var(--red);
-      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.22), 0 14px 38px rgba(239, 68, 68, 0.32);
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.22), 0 12px 34px rgba(239, 68, 68, 0.32);
       animation: urgentPulse 1.4s ease-in-out infinite;
     }
 
     @keyframes urgentPulse {
-      0%, 100% { box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.18), 0 14px 34px rgba(239, 68, 68, 0.25); }
-      50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.35), 0 14px 42px rgba(239, 68, 68, 0.45); }
+      0%, 100% { box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.18), 0 12px 30px rgba(239, 68, 68, 0.25); }
+      50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.35), 0 12px 38px rgba(239, 68, 68, 0.45); }
     }
 
     .countdown-label {
       display: inline-block;
-      font-size: 1.05rem;
+      font-size: 0.95rem;
       color: var(--text-muted);
       font-weight: 700;
-      margin-bottom: 12px;
-      padding: 5px 18px;
+      margin-bottom: 10px;
+      padding: 4px 16px;
       background: rgba(148, 163, 184, 0.12);
       border: 1px solid rgba(148, 163, 184, 0.2);
       border-radius: 999px;
@@ -448,13 +448,13 @@
     }
 
     .countdown {
-      font-size: clamp(4.5rem, 10vw, 9.5rem);
+      font-size: clamp(3.4rem, 7.5vw, 7rem);
       font-weight: 900;
       line-height: 1;
       font-variant-numeric: tabular-nums;
       letter-spacing: 0.04em;
       color: var(--text);
-      text-shadow: 0 6px 22px rgba(0, 0, 0, 0.25);
+      text-shadow: 0 5px 18px rgba(0, 0, 0, 0.25);
     }
 
     body.light .countdown { text-shadow: none; }
@@ -463,9 +463,9 @@
     .countdown.urgent { color: var(--red); }
 
     .next-info {
-      font-size: 1.2rem;
+      font-size: 1.15rem;
       color: var(--text-muted);
-      padding-top: 14px;
+      padding-top: 12px;
       border-top: 1px solid var(--border);
     }
 
