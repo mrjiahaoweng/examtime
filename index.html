@@ -436,9 +436,7 @@
       text-shadow: 0 6px 22px rgba(0, 0, 0, 0.25);
     }
 
-    body.light .countdown {
-      text-shadow: none;
-    }
+    body.light .countdown { text-shadow: none; }
 
     .countdown.warn { color: var(--orange); }
     .countdown.urgent { color: var(--red); }
@@ -565,7 +563,7 @@
       border: 1px solid var(--border);
       border-radius: 16px;
       width: 100%;
-      max-width: 900px;
+      max-width: 920px;
       max-height: 90vh;
       overflow-y: auto;
       padding: 24px;
@@ -610,10 +608,107 @@
       font-size: 0.95rem;
     }
 
+    /* 全班資源班名單管理區 */
+    .res-pool-box {
+      background: rgba(168, 85, 247, 0.08);
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      padding: 12px 14px;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .res-pool-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .res-pool-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 8px;
+    }
+
+    .res-pool-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg);
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      padding: 6px 8px;
+      border-radius: 8px;
+    }
+
+    .res-pool-item input.pool-seat {
+      width: 52px;
+      padding: 5px 6px;
+      font-size: 0.85rem;
+      text-align: center;
+    }
+
+    .res-pool-item input.pool-name {
+      flex: 1;
+      min-width: 0;
+      padding: 5px 6px;
+      font-size: 0.85rem;
+    }
+
+    .res-pool-item button {
+      padding: 4px 7px;
+      font-size: 0.78rem;
+      flex-shrink: 0;
+    }
+
     table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
     th, td { border-bottom: 1px solid var(--border); padding: 8px 6px; text-align: left; white-space: nowrap; }
     td input[type="text"] { width: 100%; min-width: 120px; }
     td input[type="number"] { width: 68px; }
+
+    /* 各科勾選資源班學生區 */
+    .res-subrow td {
+      background: rgba(168, 85, 247, 0.08);
+      border-bottom: 1px solid rgba(168, 85, 247, 0.25);
+      padding: 8px 12px;
+      white-space: normal;
+    }
+
+    .res-check-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .res-check-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg);
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .res-check-chip.checked {
+      background: rgba(168, 85, 247, 0.22);
+      border-color: var(--purple);
+      color: var(--text);
+    }
+
+    .res-check-chip input[type="checkbox"] {
+      accent-color: var(--purple);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
 
     .time-24 { display: inline-flex; align-items: center; gap: 3px; }
     .time-24 select { padding: 6px 4px; font-size: 0.9rem; font-variant-numeric: tabular-nums; width: 58px; }
@@ -781,6 +876,18 @@
         </div>
       </div>
 
+      <!-- 全班資源班學生名單（共用） -->
+      <div class="res-pool-box">
+        <div class="res-pool-header">
+          <div>
+            <strong style="color:var(--purple); font-size:0.95rem;">資源班學生名單（全考程共用）</strong>
+            <span style="font-size:0.8rem; color:var(--text-muted); margin-left:6px;">先建好名單，下方各科輸入人數後就能直接勾選該科學生</span>
+          </div>
+          <button id="btnAddResPool" type="button" class="primary" style="padding:4px 10px; font-size:0.82rem; background:var(--purple); border-color:var(--purple);">+ 新增資源班學生</button>
+        </div>
+        <div id="resPoolList" class="res-pool-list"></div>
+      </div>
+
       <div class="sync-box">
         <label style="font-weight:700; font-size:0.9rem;">☁️ 跨裝置雲端同步（已預設綁定您的 Google Apps Script 網址）</label>
         <input id="inputSyncUrl" type="url" />
@@ -805,6 +912,9 @@
           <h3 id="scheduleTableHeading">考試與休息時程表</h3>
           <button id="btnAddSlot" class="primary" style="padding:5px 10px; font-size:0.85rem;">+ 新增時段</button>
         </div>
+        <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:8px;">
+          在各科「預設資源班」輸入人數後，下方會直接展開上面建好的資源班學生清單供勾選；該科考試進行時會自動連動至右側「缺考 / 資源班明細」（原因自動帶入：資源班應考）。
+        </p>
         <div style="overflow-x:auto;">
           <table>
             <thead>
@@ -871,7 +981,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "exam_dashboard_v6";
+    const STORAGE_KEY = "exam_dashboard_v7";
     const SYNC_URL_KEY = "exam_dashboard_sync_url_v5";
     const DEFAULT_SYNC_URL = "https://script.google.com/macros/s/AKfycbzAWJb3sOzcDRquHN6wtxpx-t9KAcBZUEX8dcQabyro6ibB4H9O2-y-QE9x67_nnGg_/exec";
 
@@ -886,6 +996,11 @@
       warnMin: 5,
       theme: "dark",
       activeDayIndex: 0,
+      resourcePool: [
+        { id: "rp1", seat: "03", name: "林小傑" },
+        { id: "rp2", seat: "12", name: "林小美" },
+        { id: "rp3", seat: "19", name: "張大明" }
+      ],
       days: [
         {
           id: "d1",
@@ -893,16 +1008,15 @@
           examDate: getTodayStr(0),
           note: "",
           schedule: [
-            { id: "s1", title: "預備 / 發考卷", type: "break", start: "08:15", end: "08:20", resourceCount: 0 },
-            { id: "s2", title: "第一節 國語", type: "exam", start: "08:20", end: "09:00", resourceCount: 2 },
-            { id: "s3", title: "下課休息", type: "break", start: "09:00", end: "09:20", resourceCount: 0 },
-            { id: "s4", title: "第二節 數學", type: "exam", start: "09:20", end: "10:00", resourceCount: 3 },
-            { id: "s5", title: "下課休息", type: "break", start: "10:00", end: "10:20", resourceCount: 0 },
-            { id: "s6", title: "第三節 英語", type: "exam", start: "10:20", end: "11:00", resourceCount: 1 }
+            { id: "s1", title: "預備 / 發考卷", type: "break", start: "08:15", end: "08:20", resourceCount: 0, resourceIds: [] },
+            { id: "s2", title: "第一節 國語", type: "exam", start: "08:20", end: "09:00", resourceCount: 2, resourceIds: ["rp1", "rp2"] },
+            { id: "s3", title: "下課休息", type: "break", start: "09:00", end: "09:20", resourceCount: 0, resourceIds: [] },
+            { id: "s4", title: "第二節 數學", type: "exam", start: "09:20", end: "10:00", resourceCount: 3, resourceIds: ["rp1", "rp2", "rp3"] },
+            { id: "s5", title: "下課休息", type: "break", start: "10:00", end: "10:20", resourceCount: 0, resourceIds: [] },
+            { id: "s6", title: "第三節 英語", type: "exam", start: "10:20", end: "11:00", resourceCount: 1, resourceIds: ["rp2"] }
           ],
           records: [
-            { id: "r1", seat: "07", name: "陳小華", type: "absent", reason: "病假", scope: "all" },
-            { id: "r2", seat: "12", name: "林小美", type: "resource", reason: "資源班考試", scope: "s2" }
+            { id: "r1", seat: "07", name: "陳小華", type: "absent", reason: "病假", scope: "all" }
           ]
         },
         {
@@ -911,10 +1025,10 @@
           examDate: getTodayStr(1),
           note: "",
           schedule: [
-            { id: "d2s1", title: "預備 / 發考卷", type: "break", start: "08:15", end: "08:20", resourceCount: 0 },
-            { id: "d2s2", title: "第一節 自然", type: "exam", start: "08:20", end: "09:00", resourceCount: 0 },
-            { id: "d2s3", title: "下課休息", type: "break", start: "09:00", end: "09:20", resourceCount: 0 },
-            { id: "d2s4", title: "第二節 社會", type: "exam", start: "09:20", end: "10:00", resourceCount: 0 }
+            { id: "d2s1", title: "預備 / 發考卷", type: "break", start: "08:15", end: "08:20", resourceCount: 0, resourceIds: [] },
+            { id: "d2s2", title: "第一節 自然", type: "exam", start: "08:20", end: "09:00", resourceCount: 0, resourceIds: [] },
+            { id: "d2s3", title: "下課休息", type: "break", start: "09:00", end: "09:20", resourceCount: 0, resourceIds: [] },
+            { id: "d2s4", title: "第二節 社會", type: "exam", start: "09:20", end: "10:00", resourceCount: 0, resourceIds: [] }
           ],
           records: []
         }
@@ -923,8 +1037,36 @@
 
     function cloneObj(obj) { return JSON.parse(JSON.stringify(obj)); }
 
+    function normalizePoolItem(item, i) {
+      return {
+        id: item && item.id ? String(item.id) : ("rp" + Date.now() + "_" + i),
+        seat: item && typeof item.seat === "string" ? item.seat : "",
+        name: item && typeof item.name === "string" ? item.name : ""
+      };
+    }
+
+    function normalizeSlot(slot) {
+      const count = Math.max(0, Number(slot.resourceCount) || 0);
+      const resourceIds = Array.isArray(slot.resourceIds)
+        ? slot.resourceIds.map(String)
+        : [];
+      return {
+        id: slot.id || ("s" + Date.now() + Math.random()),
+        title: slot.title || "未命名時段",
+        type: slot.type === "break" ? "break" : "exam",
+        start: typeof slot.start === "string" ? slot.start : "08:00",
+        end: typeof slot.end === "string" ? slot.end : "08:40",
+        resourceCount: count,
+        resourceIds
+      };
+    }
+
     function normalizeState(parsed) {
       if (!parsed || typeof parsed !== "object") return cloneObj(DEFAULT_STATE);
+
+      const resourcePool = Array.isArray(parsed.resourcePool)
+        ? parsed.resourcePool.map(normalizePoolItem)
+        : cloneObj(DEFAULT_STATE.resourcePool);
 
       let days = [];
       if (Array.isArray(parsed.days) && parsed.days.length > 0) {
@@ -933,7 +1075,7 @@
           label: typeof d.label === "string" && d.label.trim() ? d.label.trim() : `第 ${i + 1} 天`,
           examDate: typeof d.examDate === "string" ? d.examDate : getTodayStr(i),
           note: typeof d.note === "string" ? d.note : "",
-          schedule: Array.isArray(d.schedule) ? d.schedule : [],
+          schedule: Array.isArray(d.schedule) ? d.schedule.map(normalizeSlot) : [],
           records: Array.isArray(d.records) ? d.records : []
         }));
       } else {
@@ -943,7 +1085,7 @@
             label: "第 1 天",
             examDate: typeof parsed.examDate === "string" ? parsed.examDate : getTodayStr(0),
             note: typeof parsed.note === "string" ? parsed.note : "",
-            schedule: Array.isArray(parsed.schedule) ? parsed.schedule : cloneObj(DEFAULT_STATE.days[0].schedule),
+            schedule: (Array.isArray(parsed.schedule) ? parsed.schedule : cloneObj(DEFAULT_STATE.days[0].schedule)).map(normalizeSlot),
             records: Array.isArray(parsed.records) ? parsed.records : []
           }
         ];
@@ -956,13 +1098,14 @@
         warnMin: Number(parsed.warnMin) || DEFAULT_STATE.warnMin,
         theme: parsed.theme === "light" ? "light" : "dark",
         activeDayIndex,
+        resourcePool,
         days
       };
     }
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("exam_dashboard_v5");
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("exam_dashboard_v6") || localStorage.getItem("exam_dashboard_v5");
         if (raw) return normalizeState(JSON.parse(raw));
       } catch (e) {}
       return cloneObj(DEFAULT_STATE);
@@ -1299,12 +1442,35 @@
       const activeId = active ? active.id : null;
       document.getElementById("activePeriodTag").textContent = active ? active.title : `${day.label} 檢視`;
 
-      const relevant = day.records.filter(r => r.scope === "all" || (activeId && r.scope === activeId));
-      const absentRecords = relevant.filter(r => r.type === "absent");
-      const resourceRecords = relevant.filter(r => r.type === "resource");
+      // 手動登錄的缺考 / 資源班學生
+      const manualRelevant = day.records.filter(r => r.scope === "all" || (activeId && r.scope === activeId));
+
+      // 自動帶入：目前應考時段勾選的資源班學生
+      const autoResourceItems = [];
+      if (active && active.type === "exam" && Array.isArray(active.resourceIds) && Array.isArray(state.resourcePool)) {
+        const poolMap = new Map(state.resourcePool.map(p => [p.id, p]));
+        active.resourceIds.forEach(pid => {
+          const p = poolMap.get(pid);
+          if (p && ((p.seat || "").trim() || (p.name || "").trim())) {
+            autoResourceItems.push({
+              id: `auto_${active.id}_${p.id}`,
+              seat: (p.seat || "").trim() || "--",
+              name: (p.name || "").trim() || "未填姓名",
+              type: "resource",
+              reason: "資源班應考",
+              scope: active.id,
+              isAuto: true
+            });
+          }
+        });
+      }
+
+      const combinedList = [...manualRelevant, ...autoResourceItems];
+      const absentRecords = manualRelevant.filter(r => r.type === "absent");
+      const totalResourceRecords = combinedList.filter(r => r.type === "resource");
 
       const baseResource = active ? Number(active.resourceCount || 0) : 0;
-      const resourceCount = Math.max(baseResource, resourceRecords.length);
+      const resourceCount = Math.max(baseResource, totalResourceRecords.length);
       const absentCount = absentRecords.length;
       const actualCount = Math.max(0, state.expected - absentCount - resourceCount);
 
@@ -1314,15 +1480,18 @@
       document.getElementById("statResource").textContent = `${resourceCount} 人`;
 
       const listEl = document.getElementById("absentList");
-      if (relevant.length === 0) {
+      if (combinedList.length === 0) {
         listEl.innerHTML = `<div class="empty-hint">目前沒有登錄缺考或資源班名單</div>`;
         return;
       }
 
-      listEl.innerHTML = relevant.map(r => {
+      listEl.innerHTML = combinedList.map(r => {
         const scopeLabel = r.scope === "all"
           ? "全天"
           : (day.schedule.find(s => s.id === r.scope)?.title || "指定節次");
+        const actionBtn = r.isAuto
+          ? `<span style="font-size:0.75rem; color:var(--purple); font-weight:700; flex-shrink:0;">自動帶入</span>`
+          : `<button onclick="removeRecord('${r.id}')">刪除</button>`;
         return `
           <div class="absent-item ${r.type === "resource" ? "resource" : ""}">
             <div class="info">
@@ -1333,7 +1502,7 @@
               </div>
               <div class="meta-row">原因：${escapeHtml(r.reason || "未填寫")}</div>
             </div>
-            <button onclick="removeRecord('${r.id}')">刪除</button>
+            ${actionBtn}
           </div>
         `;
       }).join("");
@@ -1370,21 +1539,103 @@
 
     const settingsModal = document.getElementById("settingsModal");
 
+    /* 全班資源班名單池操作 */
+    function saveResourcePoolDraft() {
+      const items = document.querySelectorAll("#resPoolList .res-pool-item");
+      const nextPool = [];
+      items.forEach((el, i) => {
+        nextPool.push({
+          id: el.dataset.id || ("rp" + Date.now() + "_" + i),
+          seat: el.querySelector(".pool-seat").value.trim(),
+          name: el.querySelector(".pool-name").value.trim()
+        });
+      });
+      if (items.length > 0 || state.resourcePool.length === 0) {
+        state.resourcePool = nextPool;
+      }
+    }
+
+    function renderResourcePool() {
+      const el = document.getElementById("resPoolList");
+      if (!state.resourcePool.length) {
+        el.innerHTML = `<div style="grid-column:1/-1; font-size:0.84rem; color:var(--text-muted); padding:6px 0;">尚未建立資源班學生名單，請點擊右上角「+ 新增資源班學生」</div>`;
+        return;
+      }
+      el.innerHTML = state.resourcePool.map((p, idx) => `
+        <div class="res-pool-item" data-id="${escapeHtml(p.id)}">
+          <input type="text" class="pool-seat" placeholder="座號" value="${escapeHtml(p.seat)}" oninput="onPoolInput(${idx})" />
+          <input type="text" class="pool-name" placeholder="姓名" value="${escapeHtml(p.name)}" oninput="onPoolInput(${idx})" />
+          <button type="button" class="danger" onclick="removePoolItem(${idx})">刪</button>
+        </div>
+      `).join("");
+    }
+
+    window.onPoolInput = function() {
+      saveResourcePoolDraft();
+      saveCurrentModalDayDraft();
+      renderScheduleTable(state.days[modalEditDayIndex]);
+    };
+
+    window.removePoolItem = function(idx) {
+      saveResourcePoolDraft();
+      const removed = state.resourcePool[idx];
+      state.resourcePool.splice(idx, 1);
+      if (removed) {
+        state.days.forEach(d => {
+          d.schedule.forEach(s => {
+            if (Array.isArray(s.resourceIds)) {
+              s.resourceIds = s.resourceIds.filter(id => id !== removed.id);
+            }
+          });
+        });
+      }
+      renderResourcePool();
+      renderScheduleTable(state.days[modalEditDayIndex]);
+    };
+
+    document.getElementById("btnAddResPool").onclick = () => {
+      saveResourcePoolDraft();
+      saveCurrentModalDayDraft();
+      state.resourcePool.push({
+        id: "rp" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+        seat: "",
+        name: ""
+      });
+      renderResourcePool();
+      renderScheduleTable(state.days[modalEditDayIndex]);
+    };
+
     function saveCurrentModalDayDraft() {
       const targetDay = state.days[modalEditDayIndex];
       if (!targetDay) return;
       targetDay.label = document.getElementById("inputDayLabel").value.trim() || `第 ${modalEditDayIndex + 1} 天`;
       targetDay.examDate = document.getElementById("inputExamDate").value || getTodayStr();
-      const rows = document.querySelectorAll("#scheduleTbody tr");
+      const rows = document.querySelectorAll("#scheduleTbody tr.slot-main-row");
       const nextSchedule = [];
       rows.forEach(tr => {
+        const slotId = tr.dataset.id || ("s" + Date.now() + Math.random());
+        const resCount = Math.max(0, Number(tr.querySelector(".slot-res").value) || 0);
+        const checkedIds = [];
+        const subRow = document.querySelector(`#scheduleTbody tr.res-subrow[data-for="${slotId}"]`);
+        if (subRow) {
+          subRow.querySelectorAll("input.res-check:checked").forEach(chk => {
+            checkedIds.push(chk.value);
+          });
+        } else {
+          const prev = targetDay.schedule.find(s => s.id === slotId);
+          if (prev && Array.isArray(prev.resourceIds) && resCount > 0) {
+            prev.resourceIds.forEach(id => checkedIds.push(id));
+          }
+        }
+
         nextSchedule.push({
-          id: tr.dataset.id || ("s" + Date.now() + Math.random()),
+          id: slotId,
           title: tr.querySelector(".slot-title").value.trim() || "未命名時段",
           type: tr.querySelector(".slot-type").value,
           start: `${tr.querySelector(".slot-start-h").value}:${tr.querySelector(".slot-start-m").value}`,
           end: `${tr.querySelector(".slot-end-h").value}:${tr.querySelector(".slot-end-m").value}`,
-          resourceCount: Math.max(0, Number(tr.querySelector(".slot-res").value) || 0)
+          resourceCount: resCount,
+          resourceIds: resCount === 0 ? [] : checkedIds
         });
       });
       targetDay.schedule = nextSchedule;
@@ -1401,6 +1652,7 @@
     }
 
     window.switchModalEditDay = function(idx) {
+      saveResourcePoolDraft();
       saveCurrentModalDayDraft();
       modalEditDayIndex = idx;
       loadModalDayFields();
@@ -1415,27 +1667,103 @@
       renderScheduleTable(day);
     }
 
+    window.onSlotResCountChange = function(idx, val) {
+      saveResourcePoolDraft();
+      saveCurrentModalDayDraft();
+      const slot = state.days[modalEditDayIndex].schedule[idx];
+      if (!slot) return;
+      const count = Math.max(0, Math.min(30, parseInt(val, 10) || 0));
+      slot.resourceCount = count;
+
+      const validPoolIds = state.resourcePool.map(p => p.id);
+      let currentIds = Array.isArray(slot.resourceIds)
+        ? slot.resourceIds.filter(id => validPoolIds.includes(id))
+        : [];
+
+      if (count === 0) {
+        currentIds = [];
+      } else if (currentIds.length < count) {
+        // 自動從名單中補勾選未選的學生
+        for (const pid of validPoolIds) {
+          if (currentIds.length >= count) break;
+          if (!currentIds.includes(pid)) currentIds.push(pid);
+        }
+      } else if (currentIds.length > count) {
+        currentIds = currentIds.slice(0, count);
+      }
+
+      slot.resourceIds = currentIds;
+      renderScheduleTable(state.days[modalEditDayIndex]);
+    };
+
+    window.onSlotResCheck = function(idx, poolId, checked) {
+      saveResourcePoolDraft();
+      saveCurrentModalDayDraft();
+      const slot = state.days[modalEditDayIndex].schedule[idx];
+      if (!slot) return;
+      const set = new Set(Array.isArray(slot.resourceIds) ? slot.resourceIds : []);
+      if (checked) set.add(poolId);
+      else set.delete(poolId);
+      slot.resourceIds = Array.from(set);
+      slot.resourceCount = slot.resourceIds.length;
+      renderScheduleTable(state.days[modalEditDayIndex]);
+    };
+
     function renderScheduleTable(dayObj) {
       const target = dayObj || state.days[modalEditDayIndex];
       const tbody = document.getElementById("scheduleTbody");
-      tbody.innerHTML = target.schedule.map((slot, idx) => `
-        <tr data-id="${escapeHtml(slot.id)}">
-          <td><input type="text" class="slot-title" value="${escapeHtml(slot.title)}" /></td>
-          <td>
-            <select class="slot-type">
-              <option value="exam" ${slot.type === "exam" ? "selected" : ""}>考試</option>
-              <option value="break" ${slot.type === "break" ? "selected" : ""}>休息/準備</option>
-            </select>
-          </td>
-          <td>${buildTime24Select("slot-start", slot.start)}</td>
-          <td>${buildTime24Select("slot-end", slot.end)}</td>
-          <td><input type="number" class="slot-res" min="0" value="${Number(slot.resourceCount || 0)}" /></td>
-          <td><button class="danger" style="padding:4px 8px;" onclick="deleteSlot(${idx})">刪</button></td>
-        </tr>
-      `).join("");
+      tbody.innerHTML = target.schedule.map((slot, idx) => {
+        const resCount = Math.max(0, Number(slot.resourceCount || 0));
+        const selectedSet = new Set(Array.isArray(slot.resourceIds) ? slot.resourceIds : []);
+        let subRowHtml = "";
+
+        if (resCount > 0 || selectedSet.size > 0) {
+          const poolHtml = state.resourcePool.length
+            ? state.resourcePool.map(p => {
+                const isChecked = selectedSet.has(p.id);
+                const labelText = `${p.seat ? p.seat + "號 " : ""}${p.name || "未填姓名"}`;
+                return `
+                  <label class="res-check-chip ${isChecked ? "checked" : ""}">
+                    <input type="checkbox" class="res-check" value="${escapeHtml(p.id)}" ${isChecked ? "checked" : ""} onchange="onSlotResCheck(${idx}, '${escapeHtml(p.id)}', this.checked)" />
+                    <span>${escapeHtml(labelText)}</span>
+                  </label>
+                `;
+              }).join("")
+            : `<span style="font-size:0.82rem; color:var(--text-muted);">上方尚未建立資源班學生名單，請先新增學生。</span>`;
+
+          subRowHtml = `
+            <tr class="res-subrow" data-for="${escapeHtml(slot.id)}">
+              <td colspan="6">
+                <div style="font-size:0.82rem; font-weight:700; color:var(--purple);">
+                  勾選「${escapeHtml(slot.title)}」資源班應考學生（已勾選 ${selectedSet.size} / ${resCount} 人）：
+                </div>
+                <div class="res-check-grid">${poolHtml}</div>
+              </td>
+            </tr>
+          `;
+        }
+
+        return `
+          <tr class="slot-main-row" data-id="${escapeHtml(slot.id)}">
+            <td><input type="text" class="slot-title" value="${escapeHtml(slot.title)}" /></td>
+            <td>
+              <select class="slot-type">
+                <option value="exam" ${slot.type === "exam" ? "selected" : ""}>考試</option>
+                <option value="break" ${slot.type === "break" ? "selected" : ""}>休息/準備</option>
+              </select>
+            </td>
+            <td>${buildTime24Select("slot-start", slot.start)}</td>
+            <td>${buildTime24Select("slot-end", slot.end)}</td>
+            <td><input type="number" class="slot-res" min="0" max="30" value="${resCount}" onchange="onSlotResCountChange(${idx}, this.value)" /></td>
+            <td><button class="danger" style="padding:4px 8px;" onclick="deleteSlot(${idx})">刪</button></td>
+          </tr>
+          ${subRowHtml}
+        `;
+      }).join("");
     }
 
     window.deleteSlot = function(idx) {
+      saveResourcePoolDraft();
       saveCurrentModalDayDraft();
       state.days[modalEditDayIndex].schedule.splice(idx, 1);
       renderScheduleTable(state.days[modalEditDayIndex]);
@@ -1455,12 +1783,14 @@
       document.getElementById("chkSimMode").checked = simEnabled;
       document.getElementById("simSlider").value = simMinutes;
       updateSimLabel();
+      renderResourcePool();
       renderModalDayTabs();
       loadModalDayFields();
       settingsModal.classList.add("open");
     };
 
     document.getElementById("btnAddDay").onclick = () => {
+      saveResourcePoolDraft();
       saveCurrentModalDayDraft();
       const nextNum = state.days.length + 1;
       state.days.push({
@@ -1469,7 +1799,7 @@
         examDate: getTodayStr(nextNum - 1),
         note: "",
         schedule: [
-          { id: "s" + Date.now(), title: "預備 / 發考卷", type: "break", start: "08:15", end: "08:20", resourceCount: 0 }
+          { id: "s" + Date.now(), title: "預備 / 發考卷", type: "break", start: "08:15", end: "08:20", resourceCount: 0, resourceIds: [] }
         ],
         records: []
       });
@@ -1503,6 +1833,7 @@
     };
 
     document.getElementById("btnAddSlot").onclick = () => {
+      saveResourcePoolDraft();
       saveCurrentModalDayDraft();
       state.days[modalEditDayIndex].schedule.push({
         id: "s" + Date.now(),
@@ -1510,12 +1841,14 @@
         type: "exam",
         start: "11:10",
         end: "11:50",
-        resourceCount: 0
+        resourceCount: 0,
+        resourceIds: []
       });
       renderScheduleTable(state.days[modalEditDayIndex]);
     };
 
     document.getElementById("btnSaveSettings").onclick = () => {
+      saveResourcePoolDraft();
       saveCurrentModalDayDraft();
       state.expected = Math.max(1, Number(document.getElementById("inputExpected").value) || 28);
       state.warnMin = Math.max(1, Number(document.getElementById("inputWarnMin").value) || 5);
