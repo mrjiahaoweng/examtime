@@ -335,7 +335,7 @@
 
     .note-area:focus { border-color: var(--accent); }
 
-    /* 中間主看板：已等比例縮小約 25% 以適配教室大屏 */
+    /* 中間主看板：86 吋 PERSONA 大屏黃金比例 */
     .board {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -377,33 +377,33 @@
       width: 100%;
     }
 
-    /* 1. 科目名稱（最大，等比例縮小） */
+    /* 1. 科目名稱（黃金比例） */
     .exam-title {
-      font-size: clamp(2.4rem, 4.6vw, 4.8rem);
+      font-size: clamp(2.1rem, 3.8vw, 4.0rem);
       font-weight: 900;
-      line-height: 1.12;
+      line-height: 1.15;
       letter-spacing: 0.02em;
       color: var(--text);
     }
 
-    /* 2. 考試時間（第二大，等比例縮小） */
+    /* 2. 考試時間（黃金比例） */
     .exam-range {
-      font-size: clamp(1.8rem, 3.2vw, 3.1rem);
+      font-size: clamp(1.5rem, 2.4vw, 2.5rem);
       font-weight: 900;
       color: var(--accent);
       font-variant-numeric: tabular-nums;
       letter-spacing: 0.04em;
-      line-height: 1.12;
+      line-height: 1.15;
     }
 
-    /* 3. 純淨質感版倒數時間區塊（等比例縮小） */
+    /* 3. 純淨質感版倒數時間區塊（黃金比例） */
     .countdown-wrap {
-      margin-top: 12px;
-      padding: 18px 36px 22px;
+      margin-top: 10px;
+      padding: 16px 32px 20px;
       background: linear-gradient(155deg, rgba(51, 65, 85, 0.55) 0%, rgba(15, 23, 42, 0.9) 100%);
       border: 2px solid var(--border);
       border-radius: 22px;
-      min-width: min(100%, 340px);
+      min-width: min(100%, 300px);
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.09);
       transition: border-color 0.3s, box-shadow 0.3s, background 0.3s;
     }
@@ -448,7 +448,7 @@
     }
 
     .countdown {
-      font-size: clamp(3.4rem, 7.5vw, 7rem);
+      font-size: clamp(3.2rem, 6.2vw, 5.8rem);
       font-weight: 900;
       line-height: 1;
       font-variant-numeric: tabular-nums;
