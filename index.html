@@ -70,6 +70,27 @@
     .exit-pseudo-fs:hover { opacity: 1; }
     body.pseudo-fs .exit-pseudo-fs { display: inline-block; }
 
+    /* 畫面鎖定狀態樣式 */
+    body.locked .lock-disable {
+      pointer-events: none;
+      opacity: 0.45;
+      filter: grayscale(0.4);
+    }
+    body.locked #btnOpenAbsentModal,
+    body.locked .absent-item button {
+      pointer-events: none;
+      opacity: 0.35;
+    }
+    body.locked #examNote {
+      pointer-events: none;
+      opacity: 0.85;
+    }
+    #btnLock.locked-active {
+      background: var(--orange);
+      color: #000;
+      border-color: var(--orange);
+    }
+
     header {
       display: flex;
       justify-content: space-between;
@@ -128,7 +149,7 @@
     .badge-top.sim { background: var(--orange); color: #000; display: none; }
     .badge-top.sim.active { display: inline-block; }
 
-    .controls { display: flex; gap: 8px; flex-wrap: wrap; }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
     button {
       background: var(--surface-2);
@@ -563,7 +584,7 @@
       border: 1px solid var(--border);
       border-radius: 16px;
       width: 100%;
-      max-width: 920px;
+      max-width: 960px;
       max-height: 90vh;
       overflow-y: auto;
       padding: 24px;
@@ -668,6 +689,28 @@
     td input[type="text"] { width: 100%; min-width: 120px; }
     td input[type="number"] { width: 68px; }
 
+    /* 拖曳排序樣式 */
+    .drag-handle {
+      cursor: grab;
+      color: var(--text-muted);
+      font-size: 1.15rem;
+      user-select: none;
+      text-align: center;
+      padding: 0 6px;
+      width: 32px;
+    }
+    .drag-handle:active { cursor: grabbing; color: var(--accent); }
+    tr.slot-main-row.dragging {
+      opacity: 0.45;
+      background: var(--accent-soft);
+    }
+    tr.slot-main-row.drag-over-top td {
+      border-top: 3px solid var(--accent);
+    }
+    tr.slot-main-row.drag-over-bottom td {
+      border-bottom: 3px solid var(--accent);
+    }
+
     /* 各科勾選資源班學生區 */
     .res-subrow td {
       background: rgba(168, 85, 247, 0.08);
@@ -749,16 +792,17 @@
   <header>
     <div class="brand">
       <h1>考場時程與倒數計時器</h1>
-      <div id="headerDaySwitcher" class="day-switcher"></div>
+      <div id="headerDaySwitcher" class="day-switcher lock-disable"></div>
       <span id="simBadge" class="badge-top sim">模擬時間中</span>
       <span id="syncStatus" class="badge-top">連線雲端中...</span>
     </div>
     <div class="controls">
-      <button id="btnSyncNow">🔄 立即同步</button>
-      <button id="btnSound">🔔 鐘聲試聽</button>
-      <button id="btnTheme">🌗 切換亮暗</button>
-      <button id="btnFullscreen">⛶ 全螢幕</button>
-      <button id="btnSettings" class="primary">⚙️ 時程與設定</button>
+      <button id="btnLock" title="鎖定畫面防誤觸（所有裝置同步）">🔓</button>
+      <button id="btnSyncNow" class="lock-disable">🔄 立即同步</button>
+      <button id="btnSound" class="lock-disable">🔔 鐘聲試聽</button>
+      <button id="btnTheme" class="lock-disable">🌗 切換亮暗</button>
+      <button id="btnFullscreen" class="lock-disable">⛶ 全螢幕</button>
+      <button id="btnSettings" class="primary lock-disable">⚙️ 時程與設定</button>
     </div>
   </header>
 
@@ -913,12 +957,13 @@
           <button id="btnAddSlot" class="primary" style="padding:5px 10px; font-size:0.85rem;">+ 新增時段</button>
         </div>
         <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:8px;">
-          在各科「預設資源班」輸入人數後，下方會直接展開上面建好的資源班學生清單供勾選；該科考試進行時會自動連動至右側「缺考 / 資源班明細」（原因自動帶入：資源班應考）。
+          按住最左側 <strong>⠿</strong> 可上下自由拖曳調整時段順序。在各科「預設資源班」輸入人數後，下方會直接展開資源班名單供勾選（考試進行時自動連動至右側明細）。
         </p>
         <div style="overflow-x:auto;">
           <table>
             <thead>
               <tr>
+                <th style="width:32px; text-align:center;">排</th>
                 <th>名稱</th>
                 <th>類型</th>
                 <th>開始（24H）</th>
@@ -995,6 +1040,7 @@
       expected: 28,
       warnMin: 5,
       theme: "dark",
+      locked: false,
       activeDayIndex: 0,
       resourcePool: [
         { id: "rp1", seat: "03", name: "林小傑" },
@@ -1097,6 +1143,7 @@
         expected: Number(parsed.expected) || DEFAULT_STATE.expected,
         warnMin: Number(parsed.warnMin) || DEFAULT_STATE.warnMin,
         theme: parsed.theme === "light" ? "light" : "dark",
+        locked: Boolean(parsed.locked),
         activeDayIndex,
         resourcePool,
         days
@@ -1124,6 +1171,23 @@
     let noteSaveTimer = null;
     let modalEditDayIndex = state.activeDayIndex;
 
+    function applyLockUI() {
+      const locked = Boolean(state.locked);
+      document.body.classList.toggle("locked", locked);
+      const btn = document.getElementById("btnLock");
+      btn.textContent = locked ? "🔒 已鎖定" : "🔓";
+      btn.title = locked ? "點擊解除所有裝置鎖定" : "鎖定所有裝置畫面防誤觸";
+      btn.classList.toggle("locked-active", locked);
+      document.getElementById("examNote").readOnly = locked;
+    }
+
+    document.getElementById("btnLock").onclick = () => {
+      state.locked = !state.locked;
+      saveLocal();
+      applyLockUI();
+      pushToCloud();
+    };
+
     function getCurrentDay() {
       if (!state.days || state.days.length === 0) state.days = cloneObj(DEFAULT_STATE.days);
       if (state.activeDayIndex < 0 || state.activeDayIndex >= state.days.length) state.activeDayIndex = 0;
@@ -1133,6 +1197,7 @@
     const noteEl = document.getElementById("examNote");
     noteEl.value = getCurrentDay().note || "";
     noteEl.addEventListener("input", () => {
+      if (state.locked) return;
       getCurrentDay().note = noteEl.value;
       saveLocal();
       if (noteSaveTimer) clearTimeout(noteSaveTimer);
@@ -1189,6 +1254,7 @@
           }
           saveLocal();
           applyTheme();
+          applyLockUI();
           renderDaySwitcher();
           render();
           setSyncBadge("雲端已同步 " + formatClock24(new Date()), "sync-ok");
@@ -1290,6 +1356,7 @@
     }
 
     window.switchActiveDay = function(idx) {
+      if (state.locked) return;
       if (idx < 0 || idx >= state.days.length) return;
       state.activeDayIndex = idx;
       lastActiveId = null;
@@ -1509,6 +1576,7 @@
     }
 
     window.removeRecord = function(id) {
+      if (state.locked) return;
       const day = getCurrentDay();
       day.records = day.records.filter(r => r.id !== id);
       saveLocal();
@@ -1683,7 +1751,6 @@
       if (count === 0) {
         currentIds = [];
       } else if (currentIds.length < count) {
-        // 自動從名單中補勾選未選的學生
         for (const pid of validPoolIds) {
           if (currentIds.length >= count) break;
           if (!currentIds.includes(pid)) currentIds.push(pid);
@@ -1709,6 +1776,67 @@
       renderScheduleTable(state.days[modalEditDayIndex]);
     };
 
+    /* 拖曳排序功能 */
+    let draggedSlotIndex = null;
+
+    function clearDragIndicators() {
+      document.querySelectorAll("#scheduleTbody tr.slot-main-row").forEach(r => {
+        r.classList.remove("dragging", "drag-over-top", "drag-over-bottom");
+      });
+    }
+
+    function bindDragEvents() {
+      const rows = document.querySelectorAll("#scheduleTbody tr.slot-main-row");
+      rows.forEach(tr => {
+        tr.addEventListener("dragstart", (e) => {
+          draggedSlotIndex = Number(tr.dataset.idx);
+          tr.classList.add("dragging");
+          e.dataTransfer.effectAllowed = "move";
+          e.dataTransfer.setData("text/plain", String(draggedSlotIndex));
+        });
+
+        tr.addEventListener("dragend", () => {
+          clearDragIndicators();
+          draggedSlotIndex = null;
+        });
+
+        tr.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = "move";
+          const targetIdx = Number(tr.dataset.idx);
+          if (draggedSlotIndex === null || targetIdx === draggedSlotIndex) return;
+          const rect = tr.getBoundingClientRect();
+          const isTop = e.clientY < rect.top + rect.height / 2;
+          tr.classList.toggle("drag-over-top", isTop);
+          tr.classList.toggle("drag-over-bottom", !isTop);
+        });
+
+        tr.addEventListener("dragleave", () => {
+          tr.classList.remove("drag-over-top", "drag-over-bottom");
+        });
+
+        tr.addEventListener("drop", (e) => {
+          e.preventDefault();
+          const targetIdx = Number(tr.dataset.idx);
+          const rect = tr.getBoundingClientRect();
+          const insertBefore = e.clientY < rect.top + rect.height / 2;
+          clearDragIndicators();
+          if (draggedSlotIndex === null || targetIdx === draggedSlotIndex) return;
+
+          saveResourcePoolDraft();
+          saveCurrentModalDayDraft();
+          const arr = state.days[modalEditDayIndex].schedule;
+          const [moved] = arr.splice(draggedSlotIndex, 1);
+          let newIdx = targetIdx;
+          if (draggedSlotIndex < targetIdx) newIdx -= 1;
+          if (!insertBefore) newIdx += 1;
+          arr.splice(newIdx, 0, moved);
+          draggedSlotIndex = null;
+          renderScheduleTable(state.days[modalEditDayIndex]);
+        });
+      });
+    }
+
     function renderScheduleTable(dayObj) {
       const target = dayObj || state.days[modalEditDayIndex];
       const tbody = document.getElementById("scheduleTbody");
@@ -1733,7 +1861,7 @@
 
           subRowHtml = `
             <tr class="res-subrow" data-for="${escapeHtml(slot.id)}">
-              <td colspan="6">
+              <td colspan="7">
                 <div style="font-size:0.82rem; font-weight:700; color:var(--purple);">
                   勾選「${escapeHtml(slot.title)}」資源班應考學生（已勾選 ${selectedSet.size} / ${resCount} 人）：
                 </div>
@@ -1744,7 +1872,8 @@
         }
 
         return `
-          <tr class="slot-main-row" data-id="${escapeHtml(slot.id)}">
+          <tr class="slot-main-row" draggable="true" data-idx="${idx}" data-id="${escapeHtml(slot.id)}">
+            <td class="drag-handle" title="按住上下拖曳調整順序">⠿</td>
             <td><input type="text" class="slot-title" value="${escapeHtml(slot.title)}" /></td>
             <td>
               <select class="slot-type">
@@ -1760,6 +1889,7 @@
           ${subRowHtml}
         `;
       }).join("");
+      bindDragEvents();
     }
 
     window.deleteSlot = function(idx) {
@@ -1776,6 +1906,7 @@
     }
 
     document.getElementById("btnSettings").onclick = () => {
+      if (state.locked) return;
       modalEditDayIndex = state.activeDayIndex;
       document.getElementById("inputExpected").value = state.expected;
       document.getElementById("inputWarnMin").value = state.warnMin;
@@ -1819,7 +1950,7 @@
     };
 
     document.getElementById("btnCloseSettings").onclick = () => settingsModal.classList.remove("open");
-    document.getElementById("btnSyncNow").onclick = pullFromCloud;
+    document.getElementById("btnSyncNow").onclick = () => { if (!state.locked) pullFromCloud(); };
 
     document.getElementById("chkSimMode").onchange = (e) => {
       simEnabled = e.target.checked;
@@ -1871,6 +2002,7 @@
         noteEl.value = getCurrentDay().note || "";
         saveLocal();
         applyTheme();
+        applyLockUI();
         settingsModal.classList.remove("open");
         renderDaySwitcher();
         render();
@@ -1880,6 +2012,7 @@
 
     const absentModal = document.getElementById("absentModal");
     document.getElementById("btnOpenAbsentModal").onclick = () => {
+      if (state.locked) return;
       const day = getCurrentDay();
       const sel = document.getElementById("abScope");
       sel.innerHTML = `<option value="all">整天所有考試</option>` +
@@ -1912,8 +2045,9 @@
       render();
     };
 
-    document.getElementById("btnSound").onclick = playBell;
+    document.getElementById("btnSound").onclick = () => { if (!state.locked) playBell(); };
     document.getElementById("btnTheme").onclick = () => {
+      if (state.locked) return;
       state.theme = state.theme === "dark" ? "light" : "dark";
       applyTheme();
       saveLocal();
@@ -1930,6 +2064,7 @@
     btnExitPseudo.onclick = exitPseudoFullscreen;
 
     btnFs.onclick = async () => {
+      if (state.locked) return;
       if (document.body.classList.contains("pseudo-fs")) {
         exitPseudoFullscreen();
         return;
@@ -1946,6 +2081,7 @@
     };
 
     applyTheme();
+    applyLockUI();
     renderDaySwitcher();
     render();
     restartAutoSync();
